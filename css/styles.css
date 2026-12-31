@@ -146,6 +146,10 @@ h3{font-size:1.25rem;line-height:1.25;font-weight:700}
 
 .contact{margin-top:clamp(4rem,9vw,7.5rem);background:var(--key);color:#fff;padding:clamp(3rem,7vw,6rem) var(--gutter)}
 .contact h2{margin:0}
+/* Fiverr: white logo, glows Fiverr green on hover and keyboard focus */
+.fiverr{display:inline-flex;align-items:center;min-height:3.2rem;padding-block:0;transition:color .2s,background .2s,box-shadow .2s}
+.fiverr svg{display:block;width:5.25rem;height:auto}
+.fiverr:hover,.fiverr:focus-visible{background:var(--ink);color:#1DBF73;box-shadow:0 0 0 2px #1DBF73,0 0 28px 6px rgb(29 191 115/.75)}
 .chat-note{margin-top:1.25rem;max-width:34em}
 .price .btn{margin-top:1rem}
 .btn[aria-disabled=true]{cursor:progress}
