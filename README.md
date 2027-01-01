@@ -22,12 +22,13 @@ A block with the word `hidden` in its first line does not show on the page. Dele
 
 1. Put a picture (`.webp`) in `media/`.
 2. In `index.html`, copy one `<figure class="model">` block and change the picture, the `alt` text and the name.
-3. To let people rotate it, put a `.glb` file in `models/` and write its path in `data-glb`, for example `data-glb="models/hat.glb"`.
-4. If a model has two versions, copy the `switch` block from the katana.
+3. To let people rotate it, put a `.glb` file in `models/`, run `python tools/protect.py models/hat.glb`, and write the new path in `data-glb`, for example `data-glb="models/hat.rzm"`.
+4. The smaller models sit in `model-more`. Their pictures are 1000 x 750 and they have a short text under the name.
+5. If a model has two versions, copy the `switch` block from the katana.
 
 Browsers cannot open `.blend` files. In Blender use File > Export > glTF 2.0, format **glTF Binary (.glb)**. Keep each file under 3 MB if you can.
 
-Anyone can download a `.glb` from the site, so don't add client or paid work.
+`tools/protect.py` makes a scrambled copy. Your `.glb` is not changed, and `.gitignore` keeps it out of the repo. A saved `.rzm` does not open in Blender or Roblox. Someone who can read code can still undo it, so don't add client or paid work. Never commit the plain `.glb`: old versions stay public.
 
 ## Live chat
 
