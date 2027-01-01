@@ -110,6 +110,18 @@
 
   /* ---------- 3D models: nothing 3D loads until "View in 3D" is pressed ---------- */
   let openModel = null;
+  /* .rzm files are scrambled .glb files, made with tools/protect.py. */
+  const unscramble = async path => {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(`${path}: ${res.status}`);
+    const words = new Uint32Array(await res.arrayBuffer());
+    let x = 0x5E7A91C3; // the same number is in tools/protect.py
+    for (let i = 0; i < words.length; i++) {
+      x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+      words[i] ^= x;
+    }
+    return URL.createObjectURL(new Blob([words], { type: 'model/gltf-binary' }));
+  };
   document.querySelectorAll('.model[data-glb]').forEach(fig => {
     let file = fig.dataset.glb, angle = fig.dataset.view || '-30deg 75deg';
     if (!file) return;
@@ -119,12 +131,23 @@
     button.setAttribute('aria-label', `View ${title} in 3D`);
     caption.append(button);
 
+    let blob = '';
+    const freeBlob = () => { if (blob) URL.revokeObjectURL(blob); blob = ''; };
+    // Show the current file, unless another one was picked or it was closed meanwhile
+    const show = async mv => {
+      const wanted = file, url = wanted.endsWith('.rzm') ? await unscramble(wanted) : wanted;
+      if (wanted !== file || openModel !== close) { if (url !== wanted) URL.revokeObjectURL(url); return; }
+      freeBlob();
+      if (url !== wanted) blob = url;
+      mv.src = url; // the load handler below sets the new angle
+    };
     const startView = () => {
       const wide = view.clientWidth > view.clientHeight * 1.3;
       return `${angle} ${wide && fig.dataset.zoom || 'auto'}`;
     };
     const close = () => {
       fig.querySelectorAll('model-viewer,.view3d-tools,.view-note').forEach(e => e.remove());
+      freeBlob();
       img.hidden = false; button.hidden = false; button.disabled = false; button.textContent = 'View in 3D';
       openModel = null;
     };
@@ -142,7 +165,7 @@
         img.alt = input.dataset.alt;
         angle = input.dataset.view || angle;
         const mv = view.querySelector('model-viewer');
-        if (mv) mv.src = file; // the load handler below sets the new angle
+        if (mv) show(mv).catch(fail);
       };
       input.addEventListener('change', pick);
       if (input.checked && !input.defaultChecked) pick(); // the browser restored an earlier choice
@@ -156,7 +179,7 @@
       try { await import(new URL('js/model-viewer.min.js', document.baseURI).href); } catch { return fail(); }
       if (openModel !== close) return; // another model was opened meanwhile
       const mv = document.createElement('model-viewer');
-      const attrs = { src: file, alt: `3D model: ${title}`, 'camera-controls': '', 'disable-zoom': '', 'touch-action': 'pan-y', 'interaction-prompt': 'none', 'shadow-intensity': '0.8', loading: 'eager' };
+      const attrs = { alt: `3D model: ${title}`, 'camera-controls': '', 'disable-zoom': '', 'touch-action': 'pan-y', 'interaction-prompt': 'none', 'shadow-intensity': '0.8', loading: 'eager' };
       for (const [k, v] of Object.entries(attrs)) mv.setAttribute(k, v);
       mv.addEventListener('error', fail, { once: true });
       mv.addEventListener('load', async () => {
@@ -185,7 +208,9 @@
         caption.append(tools);
         tools.firstChild.focus({ preventScroll: true });
       }, { once: true });
+      mv.addEventListener('contextmenu', e => e.preventDefault());
       view.prepend(mv);
+      show(mv).catch(() => { if (mv.isConnected) fail(); });
     });
   });
 
