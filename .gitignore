@@ -1,1 +1,5 @@
-models/*.glb
+# Real models never go online
+*.glb
+*.gltf
+*.blend
+*.fbx
