@@ -150,34 +150,32 @@
   </section>
 
   <!-- ============ MODELS ============
-       To make a model rotatable: put its .glb file in models/ and write the
-       path in data-glb, for example data-glb="models/hat.rzm".
-       A "View in 3D" button then appears by itself.
-       data-view is the starting angle (sideways, then up and down).
-       data-zoom is how close it starts on wide screens; smaller is closer. -->
+       The 3D view is a set of pictures in views/, made with tools/capture.js,
+       so the real model never goes online. data-views is the name of the set.
+       data-angle is the starting angle, sideways, in degrees. -->
   <section class="models" id="models" aria-labelledby="models-title">
     <h2 id="models-title">3D models</h2>
     <div class="model-grid">
-      <figure class="model model-main dark" data-glb="models/katana-gold.rzm" data-view="25deg 78deg" data-zoom="62%">
+      <figure class="model model-main dark" data-views="katana-gold" data-angle="25">
         <div class="view"><img src="media/model-katana.webp" width="1600" height="900" loading="lazy" alt="Katana with a brown and gold handle above its patterned scabbard, on a red-brown wooden stand"></div>
         <figcaption>
           <span class="model-name">Katana and stand</span>
           <fieldset class="switch js-only">
             <legend class="vh">Katana version</legend>
             <label><input type="radio" name="katana" value="gold" checked
-              data-glb="models/katana-gold.rzm" data-view="25deg 78deg" data-img="media/model-katana.webp"
+              data-views="katana-gold" data-angle="25" data-img="media/model-katana.webp"
               data-alt="Katana with a brown and gold handle above its patterned scabbard, on a red-brown wooden stand"><span>Gold</span></label>
             <label><input type="radio" name="katana" value="black"
-              data-glb="models/katana-black.rzm" data-view="-25deg 78deg" data-img="media/model-katana-black.webp"
+              data-views="katana-black" data-angle="-25" data-img="media/model-katana-black.webp"
               data-alt="Katana with a navy blue handle above its black scabbard with gold flecks, on a dark wooden stand"><span>Black</span></label>
           </fieldset>
         </figcaption>
       </figure>
-      <figure class="model" data-glb="models/glasses.rzm" data-view="-28deg 75deg" data-zoom="85%">
+      <figure class="model" data-views="glasses" data-angle="-28">
         <div class="view"><img src="media/model-glasses.webp" width="495" height="421" loading="lazy" alt="Thick black glasses with dark lenses and a small camera above the nose"></div>
         <figcaption><span class="model-name">Camera glasses</span></figcaption>
       </figure>
-      <figure class="model dark" data-glb="models/hat.rzm" data-view="35deg 74deg">
+      <figure class="model dark" data-views="hat" data-angle="35">
         <div class="view"><img src="media/model-hat.webp" width="688" height="412" loading="lazy" alt="Glossy black hat covered in silver sparkles, with a white band and a black bow tie"></div>
         <figcaption><span class="model-name">Sparkle hat</span></figcaption>
       </figure>
@@ -185,39 +183,39 @@
 
     <!-- Smaller models. Pictures are 1000 x 750. -->
     <div class="model-grid model-more">
-      <figure class="model" data-glb="models/king.rzm" data-view="17deg 78deg">
+      <figure class="model" data-views="king" data-angle="17">
         <div class="view"><img src="media/model-king.webp" width="1000" height="750" loading="lazy" alt="Roblox character in a jewelled crown, ermine-trimmed red cloak and red royal clothing"></div>
         <figcaption><span class="model-name">Royal set</span><p>Crown, cloak and clothing together on an R6 character.</p></figcaption>
       </figure>
-      <figure class="model" data-glb="models/crown.rzm" data-view="52deg 78deg">
+      <figure class="model" data-views="crown" data-angle="52">
         <div class="view"><img src="media/model-crown.webp" width="1000" height="750" loading="lazy" alt="Gold crown with red velvet, blue and red gems, pearls and a small cross on top"></div>
         <figcaption><span class="model-name">Crown of Bohemia</span><p>Hat, 3,976 triangles. Based on the real Bohemian crown.</p></figcaption>
       </figure>
-      <figure class="model" data-glb="models/cloak.rzm" data-view="164deg 78deg">
+      <figure class="model" data-views="cloak" data-angle="164">
         <div class="view"><img src="media/model-cloak.webp" width="1000" height="750" loading="lazy" alt="Red cloak seen from behind, with gold lions and eagles and white ermine edges"></div>
         <figcaption><span class="model-name">Royal cloak</span><p>Back accessory, 3,568 triangles.</p></figcaption>
       </figure>
-      <figure class="model" data-glb="models/clothes.rzm" data-view="20deg 78deg">
+      <figure class="model" data-views="clothes" data-angle="20">
         <div class="view"><img src="media/model-clothes.webp" width="1000" height="750" loading="lazy" alt="Roblox character in a red shirt and pants with gold lions, a jewelled belt and ermine trim"></div>
         <figcaption><span class="model-name">Royal clothing</span><p>Classic shirt and pants.</p></figcaption>
       </figure>
-      <figure class="model" data-glb="models/sceptre.rzm" data-view="76deg 78deg">
+      <figure class="model" data-views="sceptre" data-angle="76">
         <div class="view"><img src="media/model-sceptre.webp" width="1000" height="750" loading="lazy" alt="Gold sceptre with gems and pearls and a flower-shaped head"></div>
         <figcaption><span class="model-name">Royal sceptre</span><p>Weapon, 3,988 triangles. Not tested in Roblox yet.</p></figcaption>
       </figure>
-      <figure class="model" data-glb="models/sword.rzm" data-view="-15deg 78deg">
+      <figure class="model" data-views="sword" data-angle="-15">
         <div class="view"><img src="media/model-sword.webp" width="1000" height="750" loading="lazy" alt="Engraved steel sword beside its dark red and gold scabbard"></div>
         <figcaption><span class="model-name">Charles IV sword</span><p>Weapon, 3,862 triangles, with a scabbard. Not tested in Roblox yet.</p></figcaption>
       </figure>
-      <figure class="model" data-glb="models/ozzak.rzm" data-view="15deg 78deg">
+      <figure class="model" data-views="ozzak" data-angle="15">
         <div class="view"><img src="media/model-ozzak.webp" width="1000" height="750" loading="lazy" alt="Black plushie with a purple-banded top hat, purple tie, long coat and glitch-style square eyes"></div>
         <figcaption><span class="model-name">Ozzak Void Plushie</span><p>Shoulder accessory, 3,928 triangles.</p></figcaption>
       </figure>
-      <figure class="model" data-glb="models/lava.rzm" data-view="17deg 78deg">
+      <figure class="model" data-views="lava" data-angle="17">
         <div class="view"><img src="media/model-lava.webp" width="1000" height="750" loading="lazy" alt="Grey hooded plushie with an empty black face, curved horns and glowing lava cracks"></div>
         <figcaption><span class="model-name">Lava demon plushie</span><p>Shoulder accessory, 3,732 triangles. Not tested in Roblox yet.</p></figcaption>
       </figure>
-      <figure class="model" data-glb="models/kharvox.rzm" data-view="18deg 78deg">
+      <figure class="model" data-views="kharvox" data-angle="18">
         <div class="view"><img src="media/model-kharvox.webp" width="1000" height="750" loading="lazy" alt="Black stone worm with glowing orange cracks and long fangs, wrapped around the neck of a Roblox character"></div>
         <figcaption><span class="model-name">Kharvox</span><p>Concept for a worm that wraps around the neck, 3,614 triangles. Not tested in Roblox yet.</p></figcaption>
       </figure>

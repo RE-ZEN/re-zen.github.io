@@ -22,13 +22,12 @@ A block with the word `hidden` in its first line does not show on the page. Dele
 
 1. Put a picture (`.webp`) in `media/`.
 2. In `index.html`, copy one `<figure class="model">` block and change the picture, the `alt` text and the name.
-3. To let people rotate it, put a `.glb` file in `models/`, run `python tools/protect.py models/hat.glb`, and write the new path in `data-glb`, for example `data-glb="models/hat.rzm"`.
-4. The smaller models sit in `model-more`. Their pictures are 1000 x 750 and they have a short text under the name.
-5. If a model has two versions, copy the `switch` block from the katana.
+3. For "View in 3D", export a `.glb` from Blender (File > Export > glTF 2.0) and run `tools/capture.js` on it. The steps are at the top of that file. It writes five `.view` files to `views/`.
+4. Write the name of the set in `data-views`, for example `data-views="hat"`, and the starting angle in `data-angle`.
+5. The smaller models sit in `model-more`. Their pictures are 1000 x 750 and they have a short text under the name.
+6. If a model has two versions, copy the `switch` block from the katana.
 
-Browsers cannot open `.blend` files. In Blender use File > Export > glTF 2.0, format **glTF Binary (.glb)**. Keep each file under 3 MB if you can.
-
-`tools/protect.py` makes a scrambled copy. Your `.glb` is not changed, and `.gitignore` keeps it out of the repo. A saved `.rzm` does not open in Blender or Roblox. Someone who can read code can still undo it, so don't add client or paid work. Never commit the plain `.glb`: old versions stay public.
+**The real model never goes online.** The 3D view is 240 pictures taken from every side, so there is no model file to take. `.gitignore` keeps `.glb`, `.blend` and `.fbx` files out. The pictures themselves can still be copied.
 
 ## Live chat
 

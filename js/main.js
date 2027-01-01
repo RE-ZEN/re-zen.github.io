@@ -108,47 +108,43 @@
   select.addEventListener('change', changeCurrency);
   changeCurrency();
 
-  /* ---------- 3D models: nothing 3D loads until "View in 3D" is pressed ---------- */
+  /* ---------- 3D models ----------
+     The site never gets the real model. Each one is a set of pictures taken
+     from every side (views/, made with tools/capture.js), and dragging shows
+     the picture for that angle. Nothing loads until "View in 3D" is pressed. */
+  const ROWS = [-15, 8, 30, 52, 75]; // camera heights in degrees, one file each
+  const FIRST_ROW = 1, KEEP = 24;    // pictures kept ready in memory
   let openModel = null;
-  /* .rzm files are scrambled .glb files, made with tools/protect.py. */
-  const unscramble = async path => {
+
+  // One file: header length, header with the picture sizes, then the pictures
+  const loadRow = async path => {
     const res = await fetch(path);
     if (!res.ok) throw new Error(`${path}: ${res.status}`);
-    const words = new Uint32Array(await res.arrayBuffer());
-    let x = 0x5E7A91C3; // the same number is in tools/protect.py
-    for (let i = 0; i < words.length; i++) {
-      x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
-      words[i] ^= x;
-    }
-    return URL.createObjectURL(new Blob([words], { type: 'model/gltf-binary' }));
+    const data = await res.arrayBuffer();
+    const head = new DataView(data).getUint32(0, true);
+    const info = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, head)));
+    let at = 4 + head;
+    const frames = info.sizes.map(size => {
+      const picture = new Blob([new Uint8Array(data, at, size)], { type: 'image/webp' });
+      at += size;
+      return picture;
+    });
+    return { w: info.w, h: info.h, frames };
   };
-  document.querySelectorAll('.model[data-glb]').forEach(fig => {
-    let file = fig.dataset.glb, angle = fig.dataset.view || '-30deg 75deg';
-    if (!file) return;
+
+  document.querySelectorAll('.model[data-views]').forEach(fig => {
+    let name = fig.dataset.views, start = parseFloat(fig.dataset.angle) || 0;
     const view = fig.querySelector('.view'), img = view.querySelector('img');
     const caption = fig.querySelector('figcaption'), title = caption.querySelector('.model-name').textContent;
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'open3d', textContent: 'View in 3D' });
     button.setAttribute('aria-label', `View ${title} in 3D`);
     caption.append(button);
 
-    let blob = '';
-    const freeBlob = () => { if (blob) URL.revokeObjectURL(blob); blob = ''; };
-    // Show the current file, unless another one was picked or it was closed meanwhile
-    const show = async mv => {
-      const wanted = file, url = wanted.endsWith('.rzm') ? await unscramble(wanted) : wanted;
-      if (wanted !== file || openModel !== close) { if (url !== wanted) URL.revokeObjectURL(url); return; }
-      freeBlob();
-      if (url !== wanted) blob = url;
-      mv.src = url; // the load handler below sets the new angle
-    };
-    const startView = () => {
-      const wide = view.clientWidth > view.clientHeight * 1.3;
-      return `${angle} ${wide && fig.dataset.zoom || 'auto'}`;
-    };
+    let change = null; // set while open: swaps in another version of the model
     const close = () => {
-      fig.querySelectorAll('model-viewer,.view3d-tools,.view-note').forEach(e => e.remove());
-      freeBlob();
+      fig.querySelectorAll('.spin,.view3d-tools,.view-note').forEach(e => e.remove());
       img.hidden = false; button.hidden = false; button.disabled = false; button.textContent = 'View in 3D';
+      change = null;
       openModel = null;
     };
     const fail = () => {
@@ -160,45 +156,107 @@
     // Versions of the same model, such as the gold and black katana
     fig.querySelectorAll('.switch input').forEach(input => {
       const pick = () => {
-        file = input.dataset.glb;
+        name = input.dataset.views;
+        start = parseFloat(input.dataset.angle) || 0;
         img.src = input.dataset.img;
         img.alt = input.dataset.alt;
-        angle = input.dataset.view || angle;
-        const mv = view.querySelector('model-viewer');
-        if (mv) show(mv).catch(fail);
+        change?.();
       };
       input.addEventListener('change', pick);
       if (input.checked && !input.defaultChecked) pick(); // the browser restored an earlier choice
     });
 
-    button.addEventListener('click', async () => {
+    button.addEventListener('click', () => {
       if (openModel) openModel();
       view.querySelector('.view-note')?.remove();
       button.disabled = true; button.textContent = 'Loading…';
       openModel = close;
-      try { await import(new URL('js/model-viewer.min.js', document.baseURI).href); } catch { return fail(); }
-      if (openModel !== close) return; // another model was opened meanwhile
-      const mv = document.createElement('model-viewer');
-      const attrs = { alt: `3D model: ${title}`, 'camera-controls': '', 'disable-zoom': '', 'touch-action': 'pan-y', 'interaction-prompt': 'none', 'shadow-intensity': '0.8', loading: 'eager' };
-      for (const [k, v] of Object.entries(attrs)) mv.setAttribute(k, v);
-      mv.addEventListener('error', fail, { once: true });
-      mv.addEventListener('load', async () => {
-        // Set the angle after each load: only then is the view its final shape
-        mv.cameraOrbit = 'auto auto auto';
-        await mv.updateComplete;
-        mv.cameraOrbit = startView();
-        await mv.updateComplete;
-        mv.jumpCameraToGoal();
+
+      const canvas = Object.assign(document.createElement('canvas'), { className: 'spin', tabIndex: 0 });
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', `3D view of ${title}. Drag or use the arrow keys to turn it.`);
+      const ctx = canvas.getContext('2d');
+      let rows = [], ready = new Map(), set = 0, yaw = 0, pitch = 0, shown = null, wanted = '';
+      const alive = mine => mine === set && canvas.isConnected;
+
+      const paint = () => {
+        if (!shown) return;
+        const { width: W, height: H } = canvas, k = Math.min(W / shown.width, H / shown.height);
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(shown, (W - shown.width * k) / 2, (H - shown.height * k) / 2, shown.width * k, shown.height * k);
+      };
+      const draw = async () => {
+        const mine = set;
+        // The nearest height that has loaded
+        let r = -1;
+        ROWS.forEach((p, i) => { if (rows[i] && (r < 0 || Math.abs(p - pitch) < Math.abs(ROWS[r] - pitch))) r = i; });
+        if (r < 0) return;
+        const n = rows[r].frames.length, f = ((Math.round(yaw / 360 * n) % n) + n) % n, key = `${r}/${f}`;
+        if (key === wanted) return;
+        wanted = key;
+        let pic = ready.get(key);
+        if (!pic) {
+          pic = await createImageBitmap(rows[r].frames[f]);
+          if (!alive(mine)) return pic.close();
+          ready.set(key, pic);
+          for (const [old, p] of ready) {
+            if (ready.size <= KEEP) break;
+            if (p !== shown && p !== pic) { ready.delete(old); p.close(); }
+          }
+        }
+        if (wanted === key) { shown = pic; paint(); }
+      };
+      const turn = (x, y = 0) => {
+        yaw += x;
+        pitch = Math.max(ROWS[0], Math.min(ROWS.at(-1), pitch + y));
+        draw();
+      };
+      const reset = () => { yaw = start; pitch = ROWS[FIRST_ROW]; draw(); };
+      const load = async () => {
+        const mine = ++set, from = `views/${name}-`;
+        const first = await loadRow(`${from}${FIRST_ROW}.view`);
+        if (!alive(mine)) return;
+        ready = new Map(); rows = []; rows[FIRST_ROW] = first; wanted = '';
+        reset();
+        // The other heights follow in the background; without them it still turns
+        for (const i of ROWS.keys()) {
+          if (i === FIRST_ROW) continue;
+          loadRow(`${from}${i}.view`).then(row => { if (alive(mine)) { rows[i] = row; draw(); } }).catch(() => {});
+        }
+      };
+
+      let last = null;
+      canvas.addEventListener('pointerdown', e => {
+        if (e.button) return;
+        last = [e.clientX, e.clientY];
+        canvas.setPointerCapture(e.pointerId);
       });
-      mv.addEventListener('load', () => {
-        if (!mv.isConnected) return; // closed while it was loading
+      canvas.addEventListener('pointermove', e => {
+        if (!last) return;
+        const speed = 300 / canvas.clientWidth;
+        turn((last[0] - e.clientX) * speed, (e.clientY - last[1]) * speed);
+        last = [e.clientX, e.clientY];
+      });
+      ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { last = null; }));
+      canvas.addEventListener('keydown', e => {
+        const by = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 22], ArrowDown: [0, -22] }[e.key];
+        if (by) { e.preventDefault(); turn(...by); }
+      });
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+      view.prepend(canvas);
+      new ResizeObserver(() => {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = Math.round(canvas.clientWidth * dpr);
+        canvas.height = Math.round(canvas.clientHeight * dpr);
+        paint();
+      }).observe(canvas);
+
+      change = () => load().catch(() => { if (canvas.isConnected) fail(); });
+      load().then(() => {
+        if (!canvas.isConnected) return; // closed while it was loading
         img.hidden = true; button.hidden = true;
         const tools = Object.assign(document.createElement('div'), { className: 'view3d-tools' });
-        const turn = deg => {
-          const o = mv.getCameraOrbit();
-          mv.cameraOrbit = `${o.theta + deg * Math.PI / 180}rad ${o.phi}rad ${o.radius}m`;
-        };
-        [['←', 'Turn left', () => turn(-45)], ['→', 'Turn right', () => turn(45)], ['Reset', 'Reset view', () => { mv.cameraOrbit = startView(); }], ['Close', 'Close 3D view', () => { close(); button.focus(); }]]
+        [['←', 'Turn left', () => turn(-45)], ['→', 'Turn right', () => turn(45)], ['Reset', 'Reset view', reset], ['Close', 'Close 3D view', () => { close(); button.focus(); }]]
           .forEach(([text, label, act]) => {
             const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text });
             b.setAttribute('aria-label', label);
@@ -207,10 +265,7 @@
           });
         caption.append(tools);
         tools.firstChild.focus({ preventScroll: true });
-      }, { once: true });
-      mv.addEventListener('contextmenu', e => e.preventDefault());
-      view.prepend(mv);
-      show(mv).catch(() => { if (mv.isConnected) fail(); });
+      }, () => { if (canvas.isConnected) fail(); });
     });
   });
 

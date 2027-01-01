@@ -118,10 +118,12 @@ h3{font-size:1.25rem;line-height:1.25;font-weight:700}
 .model-main{grid-row:span 2}
 .view{position:relative;flex:1;background:var(--ink);overflow:hidden;aspect-ratio:16/9}
 .model-main .view{flex:none}
-.view img,.view model-viewer{position:absolute;inset:0;width:100%;height:100%}
+.view img,.view .spin{position:absolute;inset:0;width:100%;height:100%}
 .view img{object-fit:cover}
-.view model-viewer{background:#B9BFC2;--progress-bar-color:var(--key)}
-.dark model-viewer{background:#3A3F42}
+.view .spin{background:#B9BFC2;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.view .spin:active{cursor:grabbing}
+.view .spin:focus-visible{outline-offset:-3px}
+.dark .spin{background:#3A3F42}
 .model figcaption .switch{margin-left:auto;font:600 1rem/1.4 var(--body)}
 .view3d-tools{display:flex;gap:.35rem}
 .open3d,.view3d-tools button{min-width:44px;min-height:44px;border:0;border-radius:3px;background:var(--ink);color:#fff;font:600 1rem/1 var(--body);cursor:pointer;padding:0 .9rem}
@@ -169,7 +171,6 @@ footer{padding:1.5rem var(--gutter);color:var(--muted)}
   .clip,.clip:nth-child(odd),.price,.brief{grid-column:1/-1}
   .work{display:block}
   .model-grid{display:block}
-  .view:has(model-viewer){aspect-ratio:1}
   .model+.model{margin-top:2rem}
   h1{flex-basis:100%}
   .stage{height:clamp(230px,38vh,340px)}
